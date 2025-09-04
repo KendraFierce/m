@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Futuristic 3D Timer</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #1a0026, #000);
+    }
+    #controls {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 12px;
+      z-index: 10;
+    }
+    button {
+      background: linear-gradient(135deg, #a855f7, #80A723);
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 1rem;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(255,215,0,0.4);
+    }
+  </style>
+</head>
+<body>
+  <div id="controls">
+    <button onclick="startTimer()">Start</button>
+    <button onclick="resetTimer()">Reset</button>
+    <button onclick="toggleRotation()">Rotation On/Off</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.154/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.154/examples/js/loaders/FontLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.154/examples/js/geometries/TextGeometry.js"></script>
+
+  <script>
+    let scene = new THREE.Scene();
+    let camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 1000);
+    let renderer = new THREE.WebGLRenderer({antialias: true});
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    let ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+    scene.add(ambientLight);
+    let pointLight = new THREE.PointLight(0xffd700, 2, 200);
+    pointLight.position.set(20, 20, 20);
+    scene.add(pointLight);
+
+    let timerMesh, font;
+    let enableRotation = true;
+
+    // Load font once
+    let loader = new THREE.FontLoader();
+    loader.load("https://threejs.org/examples/fonts/helvetiker_bold.typeface.json", f => {
+      font = f;
+      updateTimer(); // first render once font is ready
+    });
+
+    camera.position.z = 25;
+
+    let duration = 5 * 60; // 5 minutes
+    let timeLeft = duration;
+    let timerInterval = null;
+
+    function makeTextMesh(text) {
+      let geometry = new THREE.TextGeometry(text, {
+        font: font,
+        size: 4,
+        height: 1.5,
+        bevelEnabled: true,
+        bevelThickness: 0.3,
+        bevelSize: 0.2,
+        bevelSegments: 5
+      });
+      let material = new THREE.MeshStandardMaterial({
+        color: 0xa855f7,
+        emissive: 0x80A723,
+        metalness: 0.8,
+        roughness: 0.3
+      });
+      let mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(-10, 0, 0);
+      return mesh;
+    }
+
+    function updateTimer() {
+      if (!font) return;
+      if (timerMesh) scene.remove(timerMesh);
+
+      let minutes = Math.floor(timeLeft / 60);
+      let seconds = timeLeft % 60;
+      let display = `${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
+
+      timerMesh = makeTextMesh(display);
+      scene.add(timerMesh);
+    }
+
+    function startTimer() {
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        if (timeLeft > 0) {
+          timeLeft--;
+          updateTimer();
+        } else {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+      }, 1000);
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timeLeft = duration;
+      updateTimer();
+    }
+
+    function toggleRotation() {
+      enableRotation = !enableRotation;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (timerMesh && enableRotation) {
+        timerMesh.rotation.y += 0.002;
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
